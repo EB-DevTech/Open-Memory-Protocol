@@ -23,7 +23,7 @@ Created by **[EB DevTech](https://ebdevtech.com)** · An open standard for every
 
 You have conversations scattered across ChatGPT, Claude, Gemini, Cursor, Copilot, and more. Each platform locks your data in a proprietary format — or doesn't let you export it at all. If you switch platforms, you lose everything: every preference learned, every decision documented, every piece of context accumulated.
 
-**OMP fixes this.** Think of it as the **iCloud of AI** — your conversations are automatically backed up, searchable across every platform, and recoverable if anything goes wrong.
+**OMP fixes this.** Think of it as a **backup you control for your AI history** — your conversations are backed up, searchable across every platform, and recoverable if anything goes wrong.
 
 ## How It Works
 
@@ -119,7 +119,7 @@ OMP guarantees every user five non-negotiable operations:
 |-----------|-------------|
 | 🔒 **BACKUP** | Create a complete copy of all your AI conversations in OMP format |
 | 📥 **RESTORE** | Import an OMP Archive back into any Memory Host |
-| 🔄 **MIGRATE** | Move conversations from one platform to another |
+| 🔄 **MIGRATE** | Move conversations out of any platform and into any OMP-compatible Memory Host |
 | 🗑️ **DELETE** | Permanently remove specific conversations or your entire vault |
 | 🔍 **SEARCH** | Find anything across all platforms, by keyword or meaning |
 
