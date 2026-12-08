@@ -9,7 +9,7 @@
   "tags": ["gardening", "home"],
   "messages": [
     {
-      "id": "msg-001",
+      "id": "6f1c2a10-3b4d-4e5f-8a9b-0c1d2e3f4a51",
       "role": "user",
       "content": "I have a 10x12 backyard in Houston, TX...",
       "timestamp": "2026-03-15T09:30:00Z",
@@ -17,7 +17,7 @@
       "platform": "chatgpt"
     },
     {
-      "id": "msg-002",
+      "id": "6f1c2a10-3b4d-4e5f-8a9b-0c1d2e3f4a52",
       "role": "assistant",
       "content": "Great! Houston is in USDA Zone 9a...",
       "timestamp": "2026-03-15T09:30:12Z",

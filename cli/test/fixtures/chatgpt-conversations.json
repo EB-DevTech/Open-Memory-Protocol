@@ -1,0 +1,99 @@
+[
+  {
+    "title": "Garden plan",
+    "create_time": 1710495000.0,
+    "update_time": 1710495900.5,
+    "conversation_id": "11111111-2222-4333-8444-555555555555",
+    "current_node": "a2-edit",
+    "default_model_slug": "gpt-4o",
+    "mapping": {
+      "root": { "id": "root", "message": null, "parent": null, "children": ["sys"] },
+      "sys": {
+        "id": "sys",
+        "message": {
+          "id": "sys", "author": { "role": "system" }, "create_time": null,
+          "content": { "content_type": "text", "parts": [""] },
+          "metadata": { "is_visually_hidden_from_conversation": true }
+        },
+        "parent": "root", "children": ["ctx"]
+      },
+      "ctx": {
+        "id": "ctx",
+        "message": {
+          "id": "ctx", "author": { "role": "user" }, "create_time": null,
+          "content": { "content_type": "user_editable_context", "user_profile": "I live in Houston.", "user_instructions": "Be brief." },
+          "metadata": { "is_visually_hidden_from_conversation": true }
+        },
+        "parent": "sys", "children": ["u1"]
+      },
+      "u1": {
+        "id": "u1",
+        "message": {
+          "id": "aaa11111-0000-4000-8000-000000000001", "author": { "role": "user" }, "create_time": 1710495001.0,
+          "content": { "content_type": "multimodal_text", "parts": [
+            { "content_type": "image_asset_pointer", "asset_pointer": "file-service://file-abc", "width": 10, "height": 10 },
+            "What should I plant here?"
+          ] },
+          "metadata": { "attachments": [ { "id": "file-abc", "name": "yard.png", "mime_type": "image/png", "size": 2048 } ] }
+        },
+        "parent": "ctx", "children": ["a1-old", "a2-edit"]
+      },
+      "a1-old": {
+        "id": "a1-old",
+        "message": {
+          "id": "a1-old", "author": { "role": "assistant" }, "create_time": 1710495010.0,
+          "content": { "content_type": "text", "parts": ["Old regenerated answer."] },
+          "metadata": { "model_slug": "gpt-4o" }
+        },
+        "parent": "u1", "children": []
+      },
+      "a2-code": {
+        "id": "a2-code",
+        "message": {
+          "id": "a2-code", "author": { "role": "assistant" }, "create_time": 1710495020.0, "recipient": "python",
+          "content": { "content_type": "code", "language": "unknown", "text": "print(10*12)" },
+          "metadata": { "model_slug": "gpt-4o" }
+        },
+        "parent": "u1", "children": ["tool1"]
+      },
+      "tool1": {
+        "id": "tool1",
+        "message": {
+          "id": "tool1", "author": { "role": "tool", "name": "python" }, "create_time": 1710495021.0,
+          "content": { "content_type": "execution_output", "text": "120" },
+          "metadata": {}
+        },
+        "parent": "a2-code", "children": ["a2-edit"]
+      },
+      "a2-edit": {
+        "id": "a2-edit",
+        "message": {
+          "id": "a2-edit", "author": { "role": "assistant" }, "create_time": 1710495030.0,
+          "content": { "content_type": "text", "parts": ["Your yard is 120 sq ft. Try peppers."] },
+          "metadata": { "model_slug": "gpt-4o" }
+        },
+        "parent": "tool1", "children": []
+      }
+    }
+  },
+  {
+    "title": "No current node",
+    "create_time": 1710600000,
+    "update_time": null,
+    "id": "not-a-uuid",
+    "current_node": null,
+    "mapping": {
+      "r": { "id": "r", "message": null, "parent": null, "children": ["m1"] },
+      "m1": {
+        "id": "m1",
+        "message": { "id": "m1", "author": { "role": "user" }, "create_time": 1710600001, "content": { "content_type": "text", "parts": ["hi"] }, "metadata": {} },
+        "parent": "r", "children": ["m2"]
+      },
+      "m2": {
+        "id": "m2",
+        "message": { "id": "m2", "author": { "role": "assistant" }, "create_time": 1710600002, "content": { "content_type": "text", "parts": ["hello"] }, "metadata": { "model_slug": "o3" } },
+        "parent": "m1", "children": []
+      }
+    }
+  }
+]

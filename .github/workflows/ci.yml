@@ -15,12 +15,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install ajv-cli
-        run: npm install -g ajv-cli
-      - name: Validate Example JSONs against Schemas
-        run: |
-          ajv validate -s spec/schemas/message.schema.json -d spec/examples/conversation.json --valid
-          # More validations to be added as schemas mature
+      - name: Install CLI dependencies
+        working-directory: cli
+        run: npm ci
+      - name: Validate example JSONs against schemas
+        working-directory: cli
+        run: npm run validate-examples
 
   test-connectors:
     runs-on: ubuntu-latest
@@ -42,6 +42,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Run Validator Tests
-        run: |
-          echo "Placeholder for jest tests when validator CLI is implemented"
+      - name: Install CLI dependencies
+        working-directory: cli
+        run: npm ci
+      - name: Run CLI tests
+        working-directory: cli
+        run: npm test
