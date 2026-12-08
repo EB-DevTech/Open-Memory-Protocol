@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "manifest.json": {
-      "$ref": "manifest.schema.json"
+      "$ref": "manifest.json"
     },
     "conversations": {
       "type": "array",
