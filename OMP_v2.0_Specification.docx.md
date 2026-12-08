@@ -13,7 +13,7 @@ April 2026
 | CORE PRINCIPLE Your AI conversations belong to you. Not to the platform. Not to the model provider. To you. OMP exists so that every person can back up, recover, migrate, and control every conversation they have with any AI system — across every platform, forever. |
 | :---- |
 
-*The iCloud of AI — Backup, Sync, and Recover Your Conversations Everywhere*
+*Backup, Sync, and Recover Your AI Conversations Everywhere*
 
 ## **Status of This Document**
 
@@ -27,11 +27,11 @@ This specification is published under a royalty-free license and is open for pub
 
 **USER PORTABILITY STANDARD**
 
-*The iCloud of AI — Backup, Sync, and Recover Across Every Platform*
+*Backup, Sync, and Recover Across Every Platform*
 
 # **1\. Abstract**
 
-The Open Memory Protocol (OMP) defines a universal, vendor-neutral standard that gives every person full ownership, backup, recovery, and portability of their AI conversations across all platforms. Think of it as the iCloud of AI — your conversations are automatically backed up, searchable across every platform, and recoverable if anything goes wrong. OMP specifies a common exchange format, a set of platform obligations, and user-facing operations that ensure no person’s AI history is ever locked inside a single product.
+The Open Memory Protocol (OMP) defines a universal, vendor-neutral standard that gives every person full ownership, backup, recovery, and portability of their AI conversations across all platforms. Think of it as a backup you control for your AI history — your conversations are backed up, searchable across every platform, and recoverable if anything goes wrong. OMP specifies a common exchange format, a set of platform obligations, and user-facing operations that ensure no person’s AI history is ever locked inside a single product.
 
 OMP is structured in two parts. Part I (Sections 1–9) defines the core user portability standard — the minimum required to give every person control over their conversations. Part II (Sections 10–16) extends the standard with enterprise governance, regulatory compliance, and operational features for organizations deploying AI in regulated environments. Part I can stand alone. Part II builds on Part I.
 
@@ -48,12 +48,12 @@ A person using AI today has conversations scattered across multiple platforms. E
 | Gemini | Google Takeout. Chat history often not included; only Gems and Workspace data export reliably. | Incompatible with all other platforms. |
 | Cursor | Local SQLite database. No built-in export. | Completely locked to the local machine. |
 | Perplexity | Q\&A pairs with citation metadata. | No standard format. No import path elsewhere. |
-| Grok | BSON timestamps and proprietary structure. | Incompatible with everything. |
-| Copilot | No conversation export available. | Total lock-in. |
+| Grok | Account-wide data export only; no per-conversation export. | Incompatible with other platforms. |
+| Copilot | CSV activity-history export from the Microsoft privacy dashboard (personal accounts). | No other platform accepts this format. |
 
 The result: if you switch from ChatGPT to Claude, or from Claude to Gemini, you lose everything. Every preference learned, every decision documented, every piece of context accumulated — gone.
 
-| THE ANALOGY iCloud backs up your photos, contacts, messages, and documents — automatically, across every Apple device you own. If you lose your phone, everything comes back. If you switch devices, everything follows you. Now imagine that for your AI conversations. Every chat with ChatGPT, Claude, Gemini, Copilot — automatically backed up, searchable, portable, and under your control. That’s what OMP is. The iCloud of AI. |
+| THE ANALOGY iCloud backs up your photos, contacts, messages, and documents — automatically, across every Apple device you own. If you lose your phone, everything comes back. If you switch devices, everything follows you. Now imagine that for your AI conversations. Every chat with ChatGPT, Claude, Gemini, Copilot — automatically backed up, searchable, portable, and under your control. That’s what OMP is. |
 | :---- |
 
 ## **2.2 Why This Matters**
@@ -319,7 +319,7 @@ A compliant Memory Host MUST support:
 
 * Full vault deletion: permanent removal of all user data.
 
-Deletion MUST be permanent and irrecoverable within 30 days, including from backups. Deletion of a Conversation MUST cascade to all child Messages. The Memory Host MUST confirm the scope of deletion before executing (e.g., “This will permanently delete 142 conversations containing 8,753 messages. Proceed?”).
+Deletion MUST be permanent. Deleted data MUST be purged from all systems, including backups, within 30 days of the request. Deletion of a Conversation MUST cascade to all child Messages. The Memory Host MUST confirm the scope of deletion before executing (e.g., “This will permanently delete 142 conversations containing 8,753 messages. Proceed?”).
 
 ## **5.5 SEARCH**
 
