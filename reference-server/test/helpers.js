@@ -8,7 +8,7 @@ export const tmp = () => mkdtempSync(join(tmpdir(), 'omp-server-'));
 
 export async function start(options = {}) {
   const dataDir = options.dataDir ?? tmp();
-  const made = createServer({ dataDir, ...options });
+  const made = await createServer({ dataDir, ...options });
   await new Promise((r) => made.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${made.server.address().port}`;
   const key = options.apiKey ?? made.newApiKey;

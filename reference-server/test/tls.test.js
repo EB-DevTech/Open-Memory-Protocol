@@ -30,7 +30,7 @@ function get(port, options) {
 
 test('TLS 1.3 with post-quantum hybrid key agreement', { skip: hasHybrid ? false : 'runtime OpenSSL is older than 3.5' }, async () => {
   const dir = tmp();
-  const { server } = createServer({ dataDir: dir, tls: selfSigned(dir) });
+  const { server } = await createServer({ dataDir: dir, tls: selfSigned(dir) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address();
   try {

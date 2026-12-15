@@ -338,14 +338,14 @@ export class Vault {
    * With the token, deletes exactly that scope. If the vault changed in
    * between, the token no longer matches and a new preview is required.
    */
-  bulkDelete({ filter, confirm } = {}) {
+  async bulkDelete({ filter, confirm } = {}) {
     const sel = this.#selectForDelete(filter);
     const token = createHmac('sha256', this.store.dataKey).update(`delete:${sel.canonical}`).digest('hex').slice(0, 32);
     const message = `This will permanently delete ${sel.scope.conversations} conversations containing ${sel.scope.messages} messages, and ${sel.scope.memories} memory records.`;
     if (confirm === undefined) return { status: 'confirmation_required', scope: sel.scope, message: `${message} Repeat the request with "confirm" set to the token to proceed.`, confirm: token };
     if (confirm !== token) throw conflict('The confirmation token does not match the current scope. Request a new preview.', { scope: sel.scope });
     if (filter.all === true) {
-      this.store.destroyAll();
+      await this.store.destroyAll();
       this.conversations.clear();
       this.messageOwner.clear();
       this.memories.clear();

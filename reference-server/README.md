@@ -32,6 +32,25 @@ node bin/omp-server.js --host 0.0.0.0 --port 443 --tls-cert cert.pem --tls-key k
 
 The server then requires TLS 1.3 and prefers the hybrid post-quantum key agreement X25519MLKEM768 (RFC 10024), falling back to X25519 for older clients. This needs a Node.js build with OpenSSL 3.5 or later (`node -p process.versions.openssl`). Without a certificate the server only listens on 127.0.0.1 and must sit behind a TLS terminator that offers X25519MLKEM768.
 
+### With the master key in a cloud key service
+
+By default the master key is a file beside the database. In a cloud deployment, keep it in the provider's key service instead, so a copied disk or database is useless without access to that key.
+
+```bash
+# Google Cloud KMS: a symmetric ENCRYPT_DECRYPT key. Uses the VM's or pod's service account.
+OMP_KEY_PROVIDER=gcp-kms \
+OMP_GCP_KMS_KEY=projects/P/locations/L/keyRings/R/cryptoKeys/K \
+node bin/omp-server.js --data ./omp-data
+
+# AWS KMS: a symmetric key. Uses AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, or the EC2 instance role.
+OMP_KEY_PROVIDER=aws-kms OMP_AWS_KMS_KEY_ID=alias/omp-vault AWS_REGION=us-east-1 \
+node bin/omp-server.js --data ./omp-data
+```
+
+The service account or role needs only encrypt and decrypt on that one key. The key service is called once at start-up and once when the whole vault is deleted, never per request, so it adds no latency to reads and writes. If the key service is unreachable the server will not start. A vault is tied to the provider and key that created it.
+
+Symmetric AES-256 KMS keys are quantum-resistant. These providers were tested against local stand-ins for both services, and the AWS request signing against AWS's published test vector. They have not yet been run against real Google Cloud or AWS accounts.
+
 ### With Docker
 
 ```bash
@@ -85,7 +104,7 @@ Filters: `platform`, `before`, `after`, or `{"all": true}` for the whole vault. 
 | --- | --- |
 | In transit | TLS 1.3 only, X25519MLKEM768 preferred, when given a certificate |
 | At rest | Every record sealed with AES-256-GCM under a random data key. The record's kind and id are bound in as associated data. |
-| Key hierarchy | The data key is wrapped by a master key held by a key provider. The software provider keeps it in `<data>/master.key` or `OMP_MASTER_KEY`. |
+| Key hierarchy | The data key is wrapped by a master key held by a key provider: Google Cloud KMS, AWS KMS, or a local software key (`<data>/master.key` or `OMP_MASTER_KEY`). |
 | Backups | Plain `.omp.zip`, or encrypted to X-Wing (ML-KEM-768 + X25519) public keys |
 | Authentication | One API key with 256 bits of entropy; only its SHA-256 hash is stored |
 
@@ -93,7 +112,7 @@ What is in the clear on disk: record ids, record counts and sizes, and the API k
 
 ### Limits of this version
 
-- **The master key sits next to the data by default.** That protects a copied database file only if the key file is not copied with it. For real protection supply `OMP_MASTER_KEY` from a secret store, or add an HSM or KMS key provider (`src/keys.js` documents the two-method interface).
+- **The master key sits next to the data by default.** That protects a copied database file only if the key file is not copied with it. For real protection use a cloud key service (above) or supply `OMP_MASTER_KEY` from a secret store. HSM providers and release of the key only to an attested confidential VM are not built yet.
 - **Search and listing use an in-memory index** of decrypted metadata and message text, built at startup. Memory use grows with vault size. This is the part a confidential VM protects.
 - **One vault, one API key.** No multi-tenancy, OAuth, roles, or audit log (Level 3 features).
 - **Backups and restores run in process** and hold the archive in memory. The default upload limit is 256 MB.
@@ -104,5 +123,5 @@ What is in the clear on disk: record ids, record counts and sizes, and the API k
 ## Development
 
 ```bash
-npm test    # API, encryption-at-rest, and TLS tests
+npm test    # API, encryption-at-rest, key service, and TLS tests
 ```

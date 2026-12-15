@@ -4,12 +4,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 /**
  * Key providers hold the master key and wrap the vault's data key.
  *
- * A provider implements:
+ * A provider implements (either may return a promise):
  *   wrap(dataKey: Buffer)  -> object   JSON-serializable wrapped key
  *   unwrap(wrapped: object) -> Buffer  the data key
  *
- * This file provides a software provider. An HSM or cloud KMS provider
- * implements the same two methods, so the master key never reaches this process.
+ * This file provides the software provider. kms.js provides Google Cloud KMS
+ * and AWS KMS providers, where the master key never reaches this process.
  */
 const AAD = Buffer.from('OMP vault data key', 'ascii');
 
