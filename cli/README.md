@@ -34,6 +34,26 @@ omp validate ./my-backup.omp.zip
 
 Everything runs locally. Nothing is uploaded.
 
+## Encrypt an archive
+
+Archives can be encrypted with a password, with a post-quantum public key, or both. Content is encrypted with AES-256-GCM. The format is defined in [spec/encrypted-archive.md](../spec/encrypted-archive.md).
+
+```bash
+# With a password (Argon2id key derivation). You are asked for it twice.
+omp encrypt ./my-backup.omp.zip
+omp decrypt ./my-backup.omp.zip.enc
+
+# With a post-quantum key pair (ML-KEM-768 + X25519)
+omp keygen -o mykey                         # writes mykey.pub and mykey.key
+omp encrypt ./my-backup.omp.zip -r mykey.pub
+omp decrypt ./my-backup.omp.zip.enc -i mykey.key
+```
+
+- Share `mykey.pub` with anyone who should be able to send you an encrypted archive. Keep `mykey.key` secret and backed up: without it, an archive encrypted only to that key cannot be recovered.
+- Pass `-r` several times to encrypt for several people, and add `-p` to also allow a password.
+- For scripts, set the `OMP_PASSWORD` environment variable instead of typing the password.
+- `mykey.key` is stored unencrypted on disk with owner-only permissions.
+
 ## What the ChatGPT connector does
 
 - Follows the branch you last saw in each conversation. Regenerated or edited-away answers are not included.
