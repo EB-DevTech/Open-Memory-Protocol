@@ -65,13 +65,16 @@ You have conversations scattered across ChatGPT, Claude, Gemini, Cursor, Copilot
 
 ```bash
 # 1. Export your data from ChatGPT (Settings → Data controls → Export data)
-# 2. Convert to OMP format
-npx @omp/cli convert chatgpt ./conversations.json -o ./my-backup.omp.zip
-
-# 3. Validate the archive
-npx @omp/cli validate ./my-backup.omp.zip
+# 2. Install the CLI from this repo (not yet on npm)
+cd cli && npm install && npm link
+# 3. Convert to OMP format
+omp convert chatgpt ./chatgpt-export.zip -o ./my-backup.omp.zip
+# 4. Validate the archive
+omp validate ./my-backup.omp.zip
 # ✓ Valid OMP Archive: 847 conversations, 12,453 messages
 ```
+
+See [cli/README.md](./cli/README.md) for details.
 
 ### Self-Host a Memory Vault
 
@@ -129,8 +132,8 @@ Convert platform-specific exports to the universal OMP format:
 
 | Platform | Status | Maintainer |
 |----------|--------|------------|
-| ChatGPT  | ✅ Available | OMP Working Group |
-| Claude   | ✅ Available | OMP Working Group |
+| ChatGPT  | ✅ Available ([cli](./cli)) | OMP Working Group |
+| Claude   | 🚧 In Progress | OMP Working Group |
 | Gemini   | 🚧 In Progress | Community |
 | Cursor   | 🚧 In Progress | Community |
 | Perplexity | 📋 Planned | Community |
@@ -152,6 +155,7 @@ Convert platform-specific exports to the universal OMP format:
 ```
 open-memory-protocol/
 ├── spec/              # The OMP v2.0 specification + JSON schemas
+├── cli/               # omp CLI: ChatGPT connector and archive validator
 ├── connectors/        # Platform-specific converters
 ├── sdk/               # TypeScript and Python client libraries
 ├── reference-server/  # Self-hostable Memory Host (Docker template)

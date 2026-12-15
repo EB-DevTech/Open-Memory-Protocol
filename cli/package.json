@@ -1,0 +1,33 @@
+{
+  "name": "@omp/cli",
+  "version": "0.1.0",
+  "description": "Open Memory Protocol CLI: convert platform exports into OMP archives and validate them.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "omp": "./bin/omp.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schemas"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "validate-examples": "node bin/omp.js validate-examples ../spec",
+    "prepack": "rm -rf schemas && cp -r ../spec/schemas schemas"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EB-DevTech/Open-Memory-Protocol.git",
+    "directory": "cli"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "fflate": "^0.8.2"
+  }
+}
