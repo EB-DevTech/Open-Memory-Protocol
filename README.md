@@ -79,14 +79,15 @@ See [cli/README.md](./cli/README.md) for details.
 ### Self-Host a Memory Vault
 
 ```bash
-# Pull and run the reference server
-docker pull ghcr.io/open-memory-protocol/omp-server:latest
-docker run -p 3000:3000 -v omp-data:/data ghcr.io/open-memory-protocol/omp-server:latest
-
-# Import your backup
-curl -X POST http://localhost:3000/restore \
-  -F "archive=@my-backup.omp.zip"
+# Run the reference Memory Host from this repo (Node.js 22.13+)
+(cd cli && npm ci)
+node reference-server/bin/omp-server.js --data ./omp-data
+# It prints an API key once. Then import your backup:
+curl -X POST -H "Authorization: Bearer $KEY" \
+  --data-binary @my-backup.omp.zip http://127.0.0.1:3000/restore
 ```
+
+See [reference-server/README.md](./reference-server/README.md) for TLS, Docker, the API, and current limits.
 
 ### Use the SDK
 
