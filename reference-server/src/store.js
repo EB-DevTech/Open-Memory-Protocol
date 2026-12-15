@@ -8,32 +8,48 @@ import { DatabaseSync } from 'node:sqlite';
  * a record cannot be swapped for another.
  */
 export class EncryptedStore {
-  constructor(path, keyProvider) {
-    this.db = new DatabaseSync(path);
-    this.db.exec(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA secure_delete = ON;
-      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS records (
-        kind TEXT NOT NULL, id TEXT NOT NULL, nonce BLOB NOT NULL, body BLOB NOT NULL,
-        PRIMARY KEY (kind, id)
-      );
-    `);
+  /** Use EncryptedStore.open(), which unwraps or creates the data key first. */
+  constructor(db, keyProvider, dataKey) {
+    this.db = db;
     this.keyProvider = keyProvider;
-    const wrapped = this.getMeta('data_key');
-    if (wrapped) this.dataKey = keyProvider.unwrap(JSON.parse(wrapped));
-    else this.#newDataKey();
+    this.dataKey = dataKey;
     this.stmt = {
-      put: this.db.prepare('INSERT INTO records (kind, id, nonce, body) VALUES (?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET nonce = excluded.nonce, body = excluded.body'),
-      get: this.db.prepare('SELECT nonce, body FROM records WHERE kind = ? AND id = ?'),
-      del: this.db.prepare('DELETE FROM records WHERE kind = ? AND id = ?'),
-      all: this.db.prepare('SELECT id, nonce, body FROM records WHERE kind = ?'),
+      put: db.prepare('INSERT INTO records (kind, id, nonce, body) VALUES (?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET nonce = excluded.nonce, body = excluded.body'),
+      get: db.prepare('SELECT nonce, body FROM records WHERE kind = ? AND id = ?'),
+      del: db.prepare('DELETE FROM records WHERE kind = ? AND id = ?'),
+      all: db.prepare('SELECT id, nonce, body FROM records WHERE kind = ?'),
     };
   }
 
-  #newDataKey() {
-    this.dataKey = randomBytes(32);
-    this.setMeta('data_key', JSON.stringify(this.keyProvider.wrap(this.dataKey)));
+  /**
+   * Open or create a store. The key provider may be local or a cloud KMS, so
+   * wrapping and unwrapping the data key is asynchronous.
+   */
+  static async open(path, keyProvider) {
+    const db = new DatabaseSync(path);
+    try {
+      db.exec(`
+        PRAGMA journal_mode = WAL;
+        PRAGMA secure_delete = ON;
+        CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS records (
+          kind TEXT NOT NULL, id TEXT NOT NULL, nonce BLOB NOT NULL, body BLOB NOT NULL,
+          PRIMARY KEY (kind, id)
+        );
+      `);
+      const store = new EncryptedStore(db, keyProvider, undefined);
+      const wrapped = store.getMeta('data_key');
+      if (wrapped) store.dataKey = await keyProvider.unwrap(JSON.parse(wrapped));
+      else {
+        const dataKey = randomBytes(32);
+        store.setMeta('data_key', JSON.stringify(await keyProvider.wrap(dataKey)));
+        store.dataKey = dataKey;
+      }
+      return store;
+    } catch (e) {
+      db.close();
+      throw e;
+    }
   }
 
   getMeta(key) {
@@ -93,10 +109,16 @@ export class EncryptedStore {
   /**
    * Remove every record and replace the data key, so anything that survives in
    * old disk blocks or file-system snapshots can no longer be decrypted.
+   * The new key is wrapped first: if the key service is down, nothing is deleted.
    */
-  destroyAll() {
-    this.db.exec('DELETE FROM records');
-    this.#newDataKey();
+  async destroyAll() {
+    const dataKey = randomBytes(32);
+    const wrapped = JSON.stringify(await this.keyProvider.wrap(dataKey));
+    this.transaction(() => {
+      this.db.exec('DELETE FROM records');
+      this.setMeta('data_key', wrapped);
+    });
+    this.dataKey = dataKey;
     this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     this.db.exec('VACUUM');
   }

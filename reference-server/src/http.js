@@ -51,7 +51,7 @@ async function readJson(req, { optional = false } = {}) {
  * Build the request handler for a vault.
  * @param {{ vault: import('./vault.js').Vault, apiKeyHash: Buffer, implementation: object, maxArchiveBytes?: number, tls?: boolean }} options
  */
-export function createHandler({ vault, apiKeyHash, implementation, maxArchiveBytes = 256 * 1024 * 1024 }) {
+export function createHandler({ vault, apiKeyHash, implementation, keyProvider = 'software', maxArchiveBytes = 256 * 1024 * 1024 }) {
   const jobs = new Map();
 
   function newJob(type, run) {
@@ -123,7 +123,7 @@ export function createHandler({ vault, apiKeyHash, implementation, maxArchiveByt
     }],
     ['GET', `/restore/(${UUID})`, (req, m) => [200, jobView(getJob('restore', m[1]))]],
 
-    ['POST', '/delete', async (req) => [200, vault.bulkDelete(await readJson(req))]],
+    ['POST', '/delete', async (req) => [200, await vault.bulkDelete(await readJson(req))]],
   ].map(([method, pattern, fn]) => ({ method, re: new RegExp(`^${pattern}$`), fn }));
 
   function authorized(req) {
@@ -154,7 +154,7 @@ export function createHandler({ vault, apiKeyHash, implementation, maxArchiveByt
           capabilities: ['backup', 'restore', 'delete', 'search', 'encrypted_backup'],
           connectors: [],
           compliance_profiles: [],
-          cryptography: CRYPTOGRAPHY,
+          cryptography: { ...CRYPTOGRAPHY, key_provider: keyProvider },
         });
       }
       if (!authorized(req)) throw new OmpError(401, 'unauthorized', 'Missing or invalid credentials');

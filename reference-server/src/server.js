@@ -19,12 +19,14 @@ export const TLS_GROUPS = 'X25519MLKEM768:X25519';
  * @param {string} options.dataDir
  * @param {string} [options.apiKey]     Use this API key instead of the stored one.
  * @param {string} [options.masterKey]  Base64 master key. Default: a key file in dataDir.
+ * @param {object} [options.keyProvider] A key provider (see keys.js, kms.js). Overrides masterKey.
  * @param {{cert: string, key: string}} [options.tls]  Paths to a PEM certificate and key.
  */
-export function createServer({ dataDir, apiKey, masterKey, tls, maxArchiveBytes }) {
+export async function createServer({ dataDir, apiKey, masterKey, keyProvider, tls, maxArchiveBytes }) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  const keyProvider = masterKey ? SoftwareKeyProvider.fromBase64(masterKey) : SoftwareKeyProvider.fromFile(join(dataDir, 'master.key'));
-  const store = new EncryptedStore(join(dataDir, 'vault.db'), keyProvider);
+  keyProvider ??= masterKey ? SoftwareKeyProvider.fromBase64(masterKey) : SoftwareKeyProvider.fromFile(join(dataDir, 'master.key'));
+  const store = await EncryptedStore.open(join(dataDir, 'vault.db'), keyProvider);
+  const providerName = JSON.parse(store.getMeta('data_key')).provider;
 
   let newApiKey;
   let apiKeyHash;
@@ -38,10 +40,10 @@ export function createServer({ dataDir, apiKey, masterKey, tls, maxArchiveBytes 
   }
 
   const vault = new Vault(store);
-  const handler = createHandler({ vault, apiKeyHash, implementation: IMPLEMENTATION, maxArchiveBytes });
+  const handler = createHandler({ vault, apiKeyHash, implementation: IMPLEMENTATION, keyProvider: providerName, maxArchiveBytes });
   const server = tls
     ? https.createServer({ cert: readFileSync(tls.cert), key: readFileSync(tls.key), minVersion: 'TLSv1.3', ecdhCurve: TLS_GROUPS }, handler)
     : http.createServer(handler);
   server.on('close', () => store.close());
-  return { server, vault, newApiKey, tls: Boolean(tls) };
+  return { server, vault, newApiKey, keyProvider: providerName, tls: Boolean(tls) };
 }
