@@ -27,7 +27,7 @@
     "extensions": { "type": "object" },
     "messages": {
       "type": "array",
-      "items": { "$ref": "message.schema.json" }
+      "items": { "$ref": "message.json" }
     }
   },
   "required": ["id", "created_at", "updated_at", "platform", "message_count", "messages"]

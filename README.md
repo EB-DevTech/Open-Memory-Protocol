@@ -65,25 +65,29 @@ You have conversations scattered across ChatGPT, Claude, Gemini, Cursor, Copilot
 
 ```bash
 # 1. Export your data from ChatGPT (Settings → Data controls → Export data)
-# 2. Convert to OMP format
-npx @omp/cli convert chatgpt ./conversations.json -o ./my-backup.omp.zip
-
-# 3. Validate the archive
-npx @omp/cli validate ./my-backup.omp.zip
+# 2. Install the CLI from this repo (not yet on npm)
+cd cli && npm install && npm link
+# 3. Convert to OMP format
+omp convert chatgpt ./chatgpt-export.zip -o ./my-backup.omp.zip
+# 4. Validate the archive
+omp validate ./my-backup.omp.zip
 # ✓ Valid OMP Archive: 847 conversations, 12,453 messages
 ```
+
+See [cli/README.md](./cli/README.md) for details.
 
 ### Self-Host a Memory Vault
 
 ```bash
-# Pull and run the reference server
-docker pull ghcr.io/open-memory-protocol/omp-server:latest
-docker run -p 3000:3000 -v omp-data:/data ghcr.io/open-memory-protocol/omp-server:latest
-
-# Import your backup
-curl -X POST http://localhost:3000/restore \
-  -F "archive=@my-backup.omp.zip"
+# Run the reference Memory Host from this repo (Node.js 22.13+)
+(cd cli && npm ci)
+node reference-server/bin/omp-server.js --data ./omp-data
+# It prints an API key once. Then import your backup:
+curl -X POST -H "Authorization: Bearer $KEY" \
+  --data-binary @my-backup.omp.zip http://127.0.0.1:3000/restore
 ```
+
+See [reference-server/README.md](./reference-server/README.md) for TLS, Docker, the API, and current limits.
 
 ### Use the SDK
 
@@ -129,8 +133,8 @@ Convert platform-specific exports to the universal OMP format:
 
 | Platform | Status | Maintainer |
 |----------|--------|------------|
-| ChatGPT  | ✅ Available | OMP Working Group |
-| Claude   | ✅ Available | OMP Working Group |
+| ChatGPT  | ✅ Available ([cli](./cli)) | OMP Working Group |
+| Claude   | 🚧 In Progress | OMP Working Group |
 | Gemini   | 🚧 In Progress | Community |
 | Cursor   | 🚧 In Progress | Community |
 | Perplexity | 📋 Planned | Community |
@@ -152,6 +156,7 @@ Convert platform-specific exports to the universal OMP format:
 ```
 open-memory-protocol/
 ├── spec/              # The OMP v2.0 specification + JSON schemas
+├── cli/               # omp CLI: ChatGPT connector and archive validator
 ├── connectors/        # Platform-specific converters
 ├── sdk/               # TypeScript and Python client libraries
 ├── reference-server/  # Self-hostable Memory Host (Docker template)
