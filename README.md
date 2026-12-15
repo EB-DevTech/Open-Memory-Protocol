@@ -147,7 +147,7 @@ Convert platform-specific exports to the universal OMP format:
 
 | Level | Name | Requirements |
 |-------|------|-------------|
-| **Level 1** | Portable | Produce & consume OMP Archives, BACKUP/RESTORE/DELETE, TLS |
+| **Level 1** | Portable | Produce & consume OMP Archives, BACKUP/RESTORE/DELETE, TLS 1.3 with post-quantum key agreement |
 | **Level 2** | Connected | Full API, keyword search, connectors, auto-backup, pagination |
 | **Level 3** | Enterprise | Multi-tenant isolation, RBAC, audit logs, compliance profiles |
 
