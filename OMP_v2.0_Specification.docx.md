@@ -476,11 +476,29 @@ All errors MUST use standard HTTP status codes and return:
 
 ## **8.1 Transport**
 
-All API communications MUST use TLS 1.2 or later. TLS 1.3 is RECOMMENDED. Plaintext HTTP MUST NOT be used.
+All API communications MUST be encrypted in transit. Plaintext HTTP MUST NOT be used.
+
+* Memory Hosts MUST support TLS 1.3.
+
+* Memory Hosts MUST support, and SHOULD prefer, the hybrid post-quantum key agreement X25519MLKEM768 (RFC 10024). Clients SHOULD offer it.
+
+* Memory Hosts MAY accept TLS 1.2, or TLS 1.3 with classical-only key agreement, for clients that cannot do better. Such connections are not quantum-resistant, and Memory Hosts SHOULD record them so operators can retire them.
+
+Server certificates remain classical (RSA or ECDSA) until publicly trusted post-quantum certificates are available. This affects authentication only: it does not let a future attacker decrypt traffic recorded today.
 
 ## **8.2 Encryption at Rest**
 
-Memory Hosts MUST encrypt all stored data using AES-256 or equivalent. OMP Archives SHOULD support optional password-based encryption (AES-256-CBC with PBKDF2 key derivation) for local backups.
+Memory Hosts MUST encrypt all stored data with AES-256 in an authenticated mode (AES-256-GCM is RECOMMENDED) or an authenticated cipher of equivalent strength, such as ChaCha20-Poly1305. Symmetric ciphers with 256-bit keys are considered quantum-resistant.
+
+Where data-encryption keys are wrapped or exchanged using public-key cryptography, the Memory Host MUST use ML-KEM-768 or ML-KEM-1024 (FIPS 203), alone or as a hybrid with X25519 or ECDH. RSA, Diffie-Hellman, or elliptic-curve schemes MUST NOT be the only protection for a data-encryption key.
+
+OMP Archives SHOULD support optional password-based encryption for local backups. When they do:
+
+* Content MUST be encrypted with AES-256-GCM. Unauthenticated modes such as AES-CBC MUST NOT be used.
+
+* The key MUST be derived with Argon2id (RFC 9106). PBKDF2-HMAC-SHA-256 with at least 600,000 iterations MAY be used where a FIPS-validated derivation is required.
+
+* Implementations SHOULD warn users that the archive is only as strong as its password.
 
 ## **8.3 Authentication**
 
@@ -492,9 +510,34 @@ Memory Hosts exposing an API MUST support at least one of:
 
 * Mutual TLS (RECOMMENDED for server-to-server communication).
 
+Opaque tokens, API keys, and tokens authenticated with HMAC-SHA-256 or stronger are quantum-resistant. Tokens signed with RSA or ECDSA are acceptable today because a forged signature has no value once the token has expired, but Memory Hosts that sign tokens SHOULD migrate to ML-DSA (FIPS 204) as their libraries support it and MUST be able to change signing algorithms without a breaking change for clients.
+
 ## **8.4 Archive Integrity**
 
-OMP Archives MUST include a SHA-256 checksum in the manifest. On restore, Memory Hosts MUST verify the checksum before importing. If verification fails, the restore MUST be rejected with a clear error message.
+OMP Archives MUST include a SHA-256 checksum in the manifest. On restore, Memory Hosts MUST verify the checksum before importing. If verification fails, the restore MUST be rejected with a clear error message. SHA-256 is considered quantum-resistant for this purpose.
+
+A checksum detects corruption, not forgery. Implementations MAY additionally sign archives to prove who produced them. Archive signatures MUST use ML-DSA-65 or ML-DSA-87 (FIPS 204) or SLH-DSA (FIPS 205), alone or as a hybrid with Ed25519 or ECDSA. A classical signature MUST NOT be the only signature, because archives are kept for many years.
+
+## **8.5 Post-Quantum Cryptography**
+
+AI conversations are long-lived and often sensitive. An attacker can record encrypted data today and decrypt it once a large quantum computer exists (“harvest now, decrypt later”). OMP therefore requires quantum-resistant protection for confidentiality now, and sets a migration path for signatures.
+
+| Purpose | Required | Not sufficient on its own |
+| :---- | :---- | :---- |
+| Key agreement in transit | X25519MLKEM768 over TLS 1.3 (RFC 10024) | ECDHE, DHE, RSA key exchange |
+| Key wrapping at rest and in archives | ML-KEM-768 or ML-KEM-1024 (FIPS 203), optionally hybrid | RSA-OAEP, ECDH, ECIES |
+| Bulk encryption | AES-256-GCM or equivalent authenticated cipher | AES-128, any unauthenticated mode |
+| Hashing and integrity | SHA-256 or stronger | SHA-1, MD5 |
+| Long-lived signatures (archives, audit logs) | ML-DSA (FIPS 204) or SLH-DSA (FIPS 205), optionally hybrid | RSA, ECDSA, Ed25519 |
+| Short-lived signatures (tokens, TLS certificates) | Classical permitted; migrate to ML-DSA | — |
+
+* **Hybrids:** Combining a post-quantum algorithm with a classical one is permitted and RECOMMENDED during the transition, so that a flaw in either does not expose data.
+
+* **Cryptographic agility:** Implementations MUST identify the algorithms used for each encrypted or signed object, so algorithms can be replaced without changing the exchange format.
+
+* **Declaration:** Memory Hosts MUST list their supported algorithms in the conformance declaration (Section 9.3).
+
+* **Timeline:** NIST IR 8547 deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035. This section will be revised as standards and library support mature.
 
 # **9\. Conformance Levels (Part I)**
 
@@ -512,7 +555,9 @@ Requirements:
 
 * Validate checksums on import.
 
-* Transport encryption (TLS 1.2+).
+* Transport encryption with TLS 1.3 and hybrid post-quantum key agreement (Section 8.1).
+
+* Quantum-resistant algorithms for any archive encryption or signing offered (Sections 8.2, 8.4, and 8.5).
 
 ## **9.2 Level 2: Connected**
 
@@ -548,7 +593,19 @@ GET /.well-known/omp
 
   "connectors": \["chatgpt", "claude", "gemini", ...\],
 
-  "compliance\_profiles": \[\]
+  "compliance\_profiles": \[\],
+
+  "cryptography": {
+
+    "key\_agreement": \["X25519MLKEM768"\],
+
+    "encryption\_at\_rest": \["AES-256-GCM"\],
+
+    "key\_wrapping": \["ML-KEM-768"\],
+
+    "signatures": \["ML-DSA-65"\]
+
+  }
 
 }
 
@@ -664,7 +721,7 @@ OMP addresses FTC concerns through:
 
 * **Transparency:** model fields prevent deceptive misrepresentation of AI sources.
 
-* **Data security:** TLS, AES-256, and audit logging meet FTC reasonable security expectations.
+* **Data security:** TLS 1.3 with post-quantum key agreement, AES-256, and audit logging support FTC reasonable security expectations.
 
 ## **13.3 Sector-Specific Compliance Profiles**
 
